@@ -1,3 +1,4 @@
+import 'core-js/actual/iterator'
 import { extractText, getDocumentProxy } from 'unpdf'
 
 export type Page = { page: number; text: string }

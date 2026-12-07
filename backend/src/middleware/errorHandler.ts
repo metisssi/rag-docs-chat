@@ -8,12 +8,23 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     return res.status(status).json({ error: err.message })
   }
 
-  // Gemini перегружен (503) или кончилась квота (429): это не наша ошибка, просим повторить
-  if (err instanceof ApiError && (err.status === 503 || err.status === 429)) {
-    console.error(`Gemini API: ${err.status}`)
-    return res
-      .status(503)
-      .json({ error: 'The AI model is busy right now. Please try again in a minute.' })
+  if (err instanceof ApiError) {
+    // В сообщении Google написано, какой именно лимит превышен и когда повторить
+    console.error(`Gemini API ${err.status}:`, err.message.slice(0, 600))
+
+    // 429: кончилась квота (лимит запросов или токенов)
+    if (err.status === 429) {
+      return res.status(429).json({
+        error: 'The AI usage limit is reached. Try a smaller document or try again later.',
+      })
+    }
+
+    // 503: Google временно перегружен
+    if (err.status === 503) {
+      return res
+        .status(503)
+        .json({ error: 'The AI model is busy right now. Please try again in a minute.' })
+    }
   }
 
   console.error(err)

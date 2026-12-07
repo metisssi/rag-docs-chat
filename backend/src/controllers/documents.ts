@@ -4,7 +4,7 @@ import { chunkPages } from '../chunking.js'
 import { embedTexts } from '../gemini.js'
 import * as documentsRepository from '../repositories/documents.js'
 
-const MAX_CHUNKS = 400
+const MAX_CHUNKS = 120
 
 // multer читает имена файлов как latin1, поэтому кириллица портится, возвращаем utf8
 const fixFilename = (name: string) => Buffer.from(name, 'latin1').toString('utf8')

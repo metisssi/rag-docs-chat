@@ -1,29 +1,56 @@
-import { useEffect, useState } from 'react'
-import { getDocuments, type DocumentItem } from './api'
+import { useCallback, useEffect, useState } from 'react'
+import { deleteDocument, getDocuments, type DocumentItem } from './api'
+import UploadForm from './components/UploadForm'
+import DocumentList from './components/DocumentList'
 
 const App = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([])
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    getDocuments()
-      .then(setDocuments)
-      .catch((err: Error) => setError(err.message))
+  // Обновляет список после загрузки или удаления
+  const refresh = useCallback(async () => {
+    try {
+      setDocuments(await getDocuments())
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load documents')
+    }
   }, [])
+
+  // Первая загрузка списка при открытии страницы
+  useEffect(() => {
+    let isActive = true
+
+    getDocuments()
+      .then((items) => {
+        if (isActive) setDocuments(items)
+      })
+      .catch((err: Error) => {
+        if (isActive) setError(err.message)
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [])
+
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteDocument(id)
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed')
+    }
+  }
 
   return (
     <main>
       <h1>Docs Chat</h1>
 
-      {error && <p>Error: {error}</p>}
+      {error && <p className="error">Error: {error}</p>}
 
-      <ul>
-        {documents.map((document) => (
-          <li key={document.id}>
-            {document.filename} ({document.chunks} chunks)
-          </li>
-        ))}
-      </ul>
+      <UploadForm onUploaded={refresh} />
+      <DocumentList documents={documents} onDelete={handleDelete} />
     </main>
   )
 }
