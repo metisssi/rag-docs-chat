@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { deleteDocument, getDocuments, type DocumentItem } from './api'
 import UploadForm from './components/UploadForm'
 import DocumentList from './components/DocumentList'
+import Chat from './components/Chat'
 
 const App = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([])
@@ -51,6 +52,7 @@ const App = () => {
 
       <UploadForm onUploaded={refresh} />
       <DocumentList documents={documents} onDelete={handleDelete} />
+      <Chat hasDocuments={documents.length > 0} />
     </main>
   )
 }

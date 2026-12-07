@@ -67,3 +67,62 @@ button {
 button:hover {
   background: #f4f4f5;
 }
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chat-form input {
+  flex: 1;
+  padding: 8px 12px;
+  font: inherit;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+}
+
+button:disabled,
+.chat-form input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.message {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f4f4f5;
+}
+
+.question {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.answer {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+.status {
+  color: #52525b;
+}
+
+details {
+  font-size: 14px;
+  color: #3f3f46;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.sources {
+  margin: 8px 0 0;
+  padding-left: 16px;
+}
+
+.sources p {
+  margin: 4px 0 8px;
+  color: #71717a;
+}

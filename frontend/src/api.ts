@@ -47,3 +47,30 @@ export const deleteDocument = async (id: number): Promise<void> => {
     throw new Error(await readError(response))
   }
 }
+
+export type Source = {
+  n: number
+  filename: string
+  page: number | null
+  score: number
+  snippet: string
+}
+
+export type ChatAnswer = {
+  answer: string
+  sources: Source[]
+}
+
+export const askQuestion = async (question: string): Promise<ChatAnswer> => {
+  const response = await fetch(`${API_URL}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })
+
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+
+  return response.json()
+}
