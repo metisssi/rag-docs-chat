@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, DragEvent } from 'react'
 import { uploadDocument } from '../api'
+import { UploadIcon } from './icons'
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 
@@ -10,14 +11,12 @@ type Props = {
 
 const UploadForm = ({ onUploaded }: Props) => {
   const [isUploading, setIsUploading] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const handleChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-
-    if (!file) return
-
+  // Общая проверка и загрузка: вызывается и из выбора файла, и из drag & drop
+  const processFile = async (file: File) => {
     if (file.type !== 'application/pdf') {
       setError('Only PDF files are supported')
       return
@@ -41,21 +40,64 @@ const UploadForm = ({ onUploaded }: Props) => {
     }
   }
 
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+
+    if (file) void processFile(file)
+  }
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault()
+    setIsDragging(false)
+
+    const file = event.dataTransfer.files?.[0]
+
+    if (file && !isUploading) void processFile(file)
+  }
+
+  const className = [
+    'dropzone',
+    isDragging ? 'dropzone--active' : '',
+    isUploading ? 'dropzone--busy' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <section className="card">
-      <h2>Upload a PDF</h2>
+    <div>
+      <label
+        className={className}
+        onDragOver={(event) => {
+          event.preventDefault()
+          setIsDragging(true)
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="application/pdf"
+          disabled={isUploading}
+          onChange={handleChange}
+        />
+        <span className="dropzone__icon">
+          <UploadIcon />
+        </span>
+        <span className="dropzone__title">
+          {isUploading ? 'Uploading and reading the PDF...' : 'Drop a PDF here'}
+        </span>
+        <span className="dropzone__hint">
+          {isUploading ? 'This can take a moment' : 'or click to browse, up to 20 MB'}
+        </span>
+      </label>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/pdf"
-        disabled={isUploading}
-        onChange={handleChange}
-      />
-
-      {isUploading && <p>Uploading and reading the PDF...</p>}
-      {error && <p className="error">{error}</p>}
-    </section>
+      {error && (
+        <p className="alert alert--error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 

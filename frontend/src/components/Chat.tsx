@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { askQuestion } from '../api'
 import type { Source } from '../api'
+import { ChevronIcon, SendIcon, SparkIcon } from './icons'
 
 type Message = {
   id: number
@@ -16,6 +17,13 @@ type Props = {
 
 const MAX_QUESTION_LENGTH = 1000
 
+// Подсказки для пустого чата: по клику подставляются в поле ввода
+const SUGGESTIONS = [
+  'Summarize this document in a few sentences',
+  'What are the main topics covered?',
+  'List the key terms and their definitions',
+]
+
 const Chat = ({ hasDocuments }: Props) => {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
@@ -23,11 +31,25 @@ const Chat = ({ hasDocuments }: Props) => {
   const [error, setError] = useState<string | null>(null)
   const nextId = useRef(1)
   const endRef = useRef<HTMLDivElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Прокручиваем к последнему сообщению, когда оно появилось
+  // Прокручиваем вниз, когда пришёл новый ответ или появился индикатор "Thinking"
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length])
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages.length, isAsking])
+
+  // Поле растёт вместе с текстом, но не выше 160px
+  const resizeTextarea = () => {
+    const element = textareaRef.current
+
+    if (!element) return
+
+    element.style.height = 'auto'
+    element.style.height = `${Math.min(element.scrollHeight, 160)}px`
+  }
+
+  useEffect(resizeTextarea, [question])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -54,52 +76,132 @@ const Chat = ({ hasDocuments }: Props) => {
     }
   }
 
+  // Enter отправляет, Shift+Enter делает перенос строки
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      formRef.current?.requestSubmit()
+    }
+  }
+
+  const canSend = hasDocuments && !isAsking && question.trim() !== ''
+
   return (
-    <section className="card">
-      <h2>Ask your documents</h2>
+    <section className="chat">
+      <div className="chat__scroll">
+        {messages.length === 0 && !isAsking ? (
+          <div className="chat__empty">
+            <span className="chat__empty-icon">
+              <SparkIcon size={28} />
+            </span>
+            <h2>{hasDocuments ? 'Ask anything about your documents' : 'Upload a document first'}</h2>
+            <p>
+              {hasDocuments
+                ? 'Answers come with sources, so you can check the exact page.'
+                : 'Add a PDF in the panel on the left, then come back and ask questions.'}
+            </p>
 
-      {messages.map((message) => (
-        <article key={message.id} className="message">
-          <p className="question">{message.question}</p>
-          <p className="answer">{message.answer}</p>
-
-          {message.sources.length > 0 && (
-            <details>
-              <summary>Sources ({message.sources.length})</summary>
-              <ul className="sources">
-                {message.sources.map((source) => (
-                  <li key={source.n}>
-                    <strong>
-                      [{source.n}] {source.filename}, page {source.page ?? '?'}
-                    </strong>
-                    <p>{source.snippet}...</p>
-                  </li>
+            {hasDocuments && (
+              <div className="suggestions">
+                {SUGGESTIONS.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      setQuestion(text)
+                      textareaRef.current?.focus()
+                    }}
+                  >
+                    {text}
+                  </button>
                 ))}
-              </ul>
-            </details>
-          )}
-        </article>
-      ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="messages">
+            {messages.map((message) => (
+              <article key={message.id} className="turn">
+                <div className="bubble bubble--user">{message.question}</div>
 
-      {isAsking && <p className="status">Thinking...</p>}
-      {error && <p className="error">{error}</p>}
-      <div ref={endRef} />
+                <div className="reply">
+                  <span className="avatar" aria-hidden="true">
+                    <SparkIcon size={16} />
+                  </span>
+                  <div className="reply__body">
+                    <p className="reply__text">{message.answer}</p>
 
-      <form className="chat-form" onSubmit={handleSubmit}>
-        <input
-          type="text"
-          value={question}
-          maxLength={MAX_QUESTION_LENGTH}
-          placeholder={
-            hasDocuments ? 'Ask a question about your documents' : 'Upload a document first'
-          }
-          disabled={!hasDocuments || isAsking}
-          onChange={(event) => setQuestion(event.target.value)}
-        />
-        <button type="submit" disabled={!hasDocuments || isAsking || question.trim() === ''}>
-          Ask
-        </button>
-      </form>
+                    {message.sources.length > 0 && (
+                      <div className="sources">
+                        <p className="sources__title">Sources</p>
+                        {message.sources.map((source) => (
+                          <details key={source.n} className="source">
+                            <summary>
+                              <span className="source__num">{source.n}</span>
+                              <span className="source__name">{source.filename}</span>
+                              <span className="source__page">p. {source.page ?? '?'}</span>
+                              <ChevronIcon />
+                            </summary>
+                            <p className="source__snippet">{source.snippet}...</p>
+                          </details>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
+
+            {isAsking && (
+              <div className="reply">
+                <span className="avatar" aria-hidden="true">
+                  <SparkIcon size={16} />
+                </span>
+                <div className="typing" role="status" aria-label="Thinking">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div ref={endRef} />
+      </div>
+
+      <div className="composer">
+        {error && (
+          <p className="alert alert--error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <form ref={formRef} className="composer__form" onSubmit={handleSubmit}>
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={question}
+            maxLength={MAX_QUESTION_LENGTH}
+            placeholder={
+              hasDocuments ? 'Ask a question about your documents' : 'Upload a document first'
+            }
+            disabled={!hasDocuments || isAsking}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+          <button type="submit" className="send-btn" disabled={!canSend} aria-label="Send">
+            <SendIcon />
+          </button>
+        </form>
+
+        <p className="composer__hint">
+          Enter to send, Shift+Enter for a new line
+          {question.length > MAX_QUESTION_LENGTH * 0.8 &&
+            ` · ${question.length}/${MAX_QUESTION_LENGTH}`}
+        </p>
+      </div>
     </section>
   )
 }

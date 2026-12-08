@@ -3,6 +3,7 @@ import { deleteDocument, getDocuments, type DocumentItem } from './api'
 import UploadForm from './components/UploadForm'
 import DocumentList from './components/DocumentList'
 import Chat from './components/Chat'
+import { SparkIcon } from './components/icons'
 
 const App = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([])
@@ -56,15 +57,40 @@ const App = () => {
   }
 
   return (
-    <main>
-      <h1>Docs Chat</h1>
+    <div className="app">
+      <header className="topbar">
+        <span className="logo" aria-hidden="true">
+          <SparkIcon size={20} />
+        </span>
+        <div>
+          <h1>Docs Chat</h1>
+          <p>Ask questions about your PDFs</p>
+        </div>
+      </header>
 
-      {error && <p className="error">Error: {error}</p>}
+      {error && (
+        <p className="alert alert--error alert--banner" role="alert">
+          {error}
+        </p>
+      )}
 
-      <UploadForm onUploaded={refresh} />
-      <DocumentList documents={documents} onDelete={handleDelete} />
-      <Chat hasDocuments={documents.some((document) => document.status === 'ready')} />
-    </main>
+      <div className="layout">
+        <aside className="panel sidebar">
+          <h2 className="panel__title">Upload</h2>
+          <UploadForm onUploaded={refresh} />
+
+          <h2 className="panel__title">
+            Documents
+            {documents.length > 0 && <span className="count">{documents.length}</span>}
+          </h2>
+          <DocumentList documents={documents} onDelete={handleDelete} />
+        </aside>
+
+        <div className="panel panel--chat">
+          <Chat hasDocuments={documents.some((document) => document.status === 'ready')} />
+        </div>
+      </div>
+    </div>
   )
 }
 
