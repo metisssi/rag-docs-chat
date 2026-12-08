@@ -4,7 +4,7 @@ Chat with your PDF documents. Upload a PDF, ask a question in plain language and
 
 This is a RAG (retrieval-augmented generation) app: the document is split into chunks, every chunk is turned into a vector, and for each question the most similar chunks are found in PostgreSQL (pgvector) and passed to the Gemini model as context.
 
-![Docs Chat screenshot](Screenshot from 2026-12-08 13-44-22.png)
+![Docs Chat screenshot](docs/screenshot.png)
 
 ## Features
 
