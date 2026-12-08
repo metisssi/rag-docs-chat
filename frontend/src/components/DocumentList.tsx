@@ -5,6 +5,25 @@ type Props = {
   onDelete: (id: number) => void
 }
 
+const Details = ({ document }: { document: DocumentItem }) => {
+  if (document.status === 'processing') {
+    const percent =
+      document.totalChunks > 0 ? Math.round((document.chunks / document.totalChunks) * 100) : 0
+
+    return (
+      <small>
+        Processing {document.chunks} / {document.totalChunks} chunks ({percent}%)
+      </small>
+    )
+  }
+
+  if (document.status === 'failed') {
+    return <small className="error">Failed: {document.error}</small>
+  }
+
+  return <small>({document.chunks} chunks)</small>
+}
+
 const DocumentList = ({ documents, onDelete }: Props) => {
   return (
     <section className="card">
@@ -17,7 +36,7 @@ const DocumentList = ({ documents, onDelete }: Props) => {
           {documents.map((document) => (
             <li key={document.id}>
               <span>
-                {document.filename} <small>({document.chunks} chunks)</small>
+                {document.filename} <Details document={document} />
               </span>
               <button
                 type="button"

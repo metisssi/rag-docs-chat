@@ -35,6 +35,17 @@ const App = () => {
     }
   }, [])
 
+  // Пока хоть один документ обрабатывается, раз в 3 секунды обновляем список
+  const hasProcessing = documents.some((document) => document.status === 'processing')
+
+  useEffect(() => {
+    if (!hasProcessing) return
+
+    const timer = setInterval(refresh, 3000)
+
+    return () => clearInterval(timer)
+  }, [hasProcessing, refresh])
+
   const handleDelete = async (id: number) => {
     try {
       await deleteDocument(id)
@@ -52,7 +63,7 @@ const App = () => {
 
       <UploadForm onUploaded={refresh} />
       <DocumentList documents={documents} onDelete={handleDelete} />
-      <Chat hasDocuments={documents.length > 0} />
+      <Chat hasDocuments={documents.some((document) => document.status === 'ready')} />
     </main>
   )
 }

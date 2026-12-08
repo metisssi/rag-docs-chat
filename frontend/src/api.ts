@@ -1,10 +1,15 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
 
+export type DocumentStatus = 'processing' | 'ready' | 'failed'
+
 export type DocumentItem = {
   id: number
   filename: string
   createdAt: string
+  status: DocumentStatus
+  error: string | null
   chunks: number
+  totalChunks: number
 }
 
 // Достаёт текст ошибки из ответа сервера: { "error": "..." }

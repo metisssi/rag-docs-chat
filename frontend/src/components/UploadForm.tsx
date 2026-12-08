@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { uploadDocument } from '../api'
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_FILE_SIZE = 20 * 1024 * 1024
 
 type Props = {
   onUploaded: () => void
@@ -23,7 +23,7 @@ const UploadForm = ({ onUploaded }: Props) => {
       return
     }
     if (file.size > MAX_FILE_SIZE) {
-      setError('File is too large (max 10 MB)')
+      setError('File is too large (max 20 MB)')
       return
     }
 
@@ -53,7 +53,7 @@ const UploadForm = ({ onUploaded }: Props) => {
         onChange={handleChange}
       />
 
-      {isUploading && <p>Processing the document. This can take a few seconds...</p>}
+      {isUploading && <p>Uploading and reading the PDF...</p>}
       {error && <p className="error">{error}</p>}
     </section>
   )

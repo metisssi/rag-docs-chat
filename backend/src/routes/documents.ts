@@ -4,7 +4,7 @@ import * as controller from '../controllers/documents.js'
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 * 1024 },
 })
 
 const router = Router()

@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express'
 import { extractPages } from '../pdf.js'
 import { chunkPages } from '../chunking.js'
-import { embedTexts } from '../gemini.js'
+import { processDocument } from '../ingest.js'
 import * as documentsRepository from '../repositories/documents.js'
 
-const MAX_CHUNKS = 120
+const MAX_CHUNKS = 500
 
 // multer читает имена файлов как latin1, поэтому кириллица портится, возвращаем utf8
 const fixFilename = (name: string) => Buffer.from(name, 'latin1').toString('utf8')
@@ -31,14 +31,15 @@ export const upload = async (req: Request, res: Response) => {
     return res.status(413).json({ error: `Document is too large (max ${MAX_CHUNKS} chunks)` })
   }
 
-  const vectors = await embedTexts(chunks.map((chunk) => chunk.content))
+  // Сохраняем документ сразу, а векторы считаем в фоне: большой файл не держит запрос
   const document = await documentsRepository.createDocument(
     fixFilename(file.originalname),
-    chunks,
-    vectors,
+    chunks.length,
   )
 
-  res.status(201).json({ ...document, chunks: chunks.length })
+  void processDocument(document.id, chunks)
+
+  res.status(202).json({ ...document, chunks: chunks.length, status: 'processing' })
 }
 
 export const list = async (req: Request, res: Response) => {

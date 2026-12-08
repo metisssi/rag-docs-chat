@@ -126,3 +126,11 @@ summary {
   margin: 4px 0 8px;
   color: #71717a;
 }
+
+.documents small {
+  color: #52525b;
+}
+
+.documents small.error {
+  color: #b91c1c;
+}
